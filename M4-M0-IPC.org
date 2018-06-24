@@ -1,0 +1,17 @@
+* background
+
+*LPC436x-specific*:
+
+The M4 and M0 cores have their own directly-attached SRAM (intended to allow each core to independently execute without bus contention), can also directly access each other's memory as well (via the AHB matrix and core-core bridges)--both sets of banks are present in separate regions of each core's static memory map.
+
+IPC is application-defined, but generally involves writing commands/data to some memory region, then one CPU core can raise an interrupt to the other core for signaling.
+
+After =RESET=, the M4 core jumps to the reset vector, while the M0 is held in reset until =RESET_CTRL1= is cleared.
+
+The M4 core is responsible for initializing the M0 core (copying M0 code from flash to M0-local ram, for example).
+
+* toolchain
+
+M0 is a slightly different ISA. It should be possible/easy to generate M0 code objects, but linking is less obvious to me. Provided the segments can be fully separated, the linker would just export some =__m0_*= symbols, which would be used by the M4 startup code to initialize the M0.
+
+On the other hand, I also read somewhere that this kind of combining is not necessary; if one of the debug protocols allows writing to flash at some offset, that would also work.
