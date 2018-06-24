@@ -1,0 +1,7 @@
+* external memory controller
+
+I had no idea this was present on this hardware, but it is.
+
+436x has four independent EMC chip select pins, each with an independent ~256MB memory map. On the LBGA256 part, it has a 24-bit address bus and a 32-bit data bus, and can clock the memory at up to 1x the M4 clock. At 204 MHz, this would yield a theoretical maximum 816Mbyte/s for perfectly aligned sequential read/writes.
+
+The EMC can do DRAM refreshes (and has a ridiculous amount of timing configuration for this), but also supports NOR.
