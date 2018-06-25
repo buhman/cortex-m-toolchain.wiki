@@ -1,5 +1,3 @@
-* peripherals
-
 Raw notes from reading about on-chip 43xx peripherals.
 
 ** GPDMA
