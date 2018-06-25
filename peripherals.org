@@ -1,0 +1,137 @@
+* peripherals
+
+Raw notes from reading about on-chip 43xx peripherals.
+
+** GPDMA
+
+Direct transfers peripheral <-> peripheral, peripheral <-> memory, and memory
+<-> memory.
+
+GPDMA registers are memory-mapped; base address and offets: user manual page 515
+
+ - Transfers are byte-aligned but the bus can do 32-bit transfers
+ - Source and destination are set in =SRCADDRx=, =DESTADDRx=
+ - Transfer size is set in the channel control register =CONTROLx=.
+ - source/destination peripherials are selected in =CONFIGx= (why?)
+   - interestingly, this depends on the value of =DMAMUX= in =CREG= (page 148)
+
+Things I don't understand:
+
+ - What is the AHB slave interface?
+ - How does the DMA interrupt work?
+   - when a DMA request completes, the terminal count (TC) ISR is run
+   - how do (peripheral) DMA requests work?
+     - a peripheral writes to one of the =*REQ= registers
+ - What is LLI?
+   - non-contigous DMA (nice)
+
+Usage starts on page 534.
+nn
+ - if a peripheral is configured as a flow controller, transfer size is ignored
+   and the peripheral indicates completion via an interrupt
+
+** ethernet MAC
+
+Has two 256 byte hardware buffers for TX/RX.
+
+Ethernet MAC and DMA registers are memory-mapped; user manual page 823.
+
+Has configurable frame filtering (modern hardware is facinating).
+
+Has programmable DMA arbitration and TxDMA/RxDMA prioritization
+
+ - I think this is because the AHB, unlike the MAC, is not full duplex
+
+Tons of debugging registers for viewing frames dropped, FIFO state, etc..
+
+Things I don't understand:
+
+ - how does flow control work?
+ - how does AHB burst work? (AHB is literally magic apparently)
+
+Initialization is on page 880.
+
+* JTAG and SWD
+
+Page 1372
+
+* SPI
+
+SSP0/1, SPI, and SPIFI can all do SPI natively.
+
+SSPx and SPIFI are half duplex; SPI implements full duplex
+
+** SPIFI
+
+Quad protocol uses pins IO3:0
+
+SPIFI_SCK, SPIFI_CS, SPIFI_MISO, SPIFI_MOSI and SPIFI_SIO[3:2] in quad mode.
+
+*** pinout:
+
+| signal          | port_pin | tfbga100 |
+|-----------------+----------+----------|
+| SPIFI_SCK       | P3_3     | A7       |
+| SPIFI_SIO3      | P3_4     | B8       |
+| SPIFI_SIO2      | P3_5     | B7       |
+| SPIFI_MISO/SIO1 | P3_6     | C7       |
+| SPIFI_MOSI/SIO0 | P3_7     | D7       |
+| SPIFI_CS        | P3_8     | E7       |
+
+On the LPCXpresso43xx:
+
+P3_4 and P3_5 are not connected.
+
+P3_3, P3_6..8 go to ADC122S021 at U12, which is a VSSOP near JP9.
+
+On the LPCXpresso43x7:
+
+| port | destination  |
+|------+--------------|
+| P3_3 | U16_6        |
+| P3_4 | JS9 to U16_7 |
+| P3_5 | U16_7        |
+| P3_6 | U16_3        |
+| P3_7 | U16_5        |
+| P3_8 | U16_1        |
+
+... and U16 is onboard 8Mb Quad SPI flash SOIC. Nice.
+
+J3 also provides SSP0 and I2C0
+
+** MX25L8035EM2I-10G
+
+108MHz
+
+some commands (like =4PP= and =SE=) require multiple dummy clock cycles.
+
+*** usage
+
+On power-on/reset, the chip starts in standby mode.
+
+=WREN= enables the write enable latch; =WEL= is reset on read/write completion.
+
+For quad-spi read, =QE= needs to be set via =WRSR=; all reads start at address
+latched during the read instruction, and continues at maximum SCLK frequency
+until =CS= is released (theoretical 54Mbyte/s max sequential read).
+
+Reads are circular; the internal address counter resets to 0 at the end of
+memory.
+
+For writes, dummy cycles cause the effective maximum shift rate to be 33MHz in
+quad mode (theoretical 16.4Mbyte/s max sequential sustained write; 0.366Mbyte/s
+worst-case according to latency table??).
+
+Things I don't understand:
+
+ - the =PP= instruction is very unclear; I think it is saying a 256-byte page
+   needs to be erased before being reprogrammed.
+
+ - =4PP= claims to be able to program single bytes; does this still mean the
+   entire page needs to be erased again before rewriting?
+
+ - yet erases are done in 64K-byte blocks or 4K-byte sectors.
+
+ - it doesn't actually explain how =FAST READ= is different from =READ=
+
+This is going to be interesting, no doubt.
