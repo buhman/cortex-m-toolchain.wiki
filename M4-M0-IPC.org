@@ -15,3 +15,7 @@ The M4 core is responsible for initializing the M0 core (copying M0 code from fl
 M0 is a slightly different ISA. It should be possible/easy to generate M0 code objects, but linking is less obvious to me. Provided the segments can be fully separated, the linker would just export some =__m0_*= symbols, which would be used by the M4 startup code to initialize the M0.
 
 On the other hand, I also read somewhere that this kind of combining is not necessary; if one of the debug protocols allows writing to flash at some offset, that would also work.
+
+* m0sub bridge
+
+Also noted that m0sub ingress is more efficient than egress, so the most efficient pattern is to initiate DMA writes to m0sub-local memory rather than having m0sub copy the same region across the bridge.
