@@ -1,0 +1,52 @@
+This is a tangent on what I believe are operating system features not present
+verbatim in any kernels that I am aware of. I'd like to explore this at some
+point, without completely derailing my original goals.
+
+A unstructured braindump follows.
+
+* interrupt-to-event translation
+
+Fundamentally, most kernels already do something similar, but generally in a
+more portable (and less efficient) way.
+
+I think it would be interesting to reimagine interrupt handlers as lightweight
+wrappers over "events", where events are a semantic translation of am interrupt
+into a structure that is natively understood by a scheduler.
+
+Some interrupt vectors have multiple possible causes (e.g: timers can have
+multiple match values); these would be disambiguated via "filters".
+
+** handler event/filter queues
+
+When an event is fully created, it is added to the interrupt handler event
+queue. This queue is an table structure, possibly unique to each vector. This
+table should provide O(1) indexed lookups for whatever filter conditions are
+defined in that vector.
+
+The handler would then signal matching events, and remove them from
+the queue.
+
+** how this affects scheduling
+
+A task might initiate one or more peripheral operations that will eventually
+interrupt when complete. When the task decides it now needs to converge, while
+it could spin on the event, it makes more sense to yield to a scheduler instead.
+
+This yielding process would inform the scheduler of the event that needs to be
+signaled, and the scheduler would track this mapping. This would happen in a
+scheduler-specific set of ready/waiting queues, which would also be opaquely
+manipulated in interrupt handlers.
+
+* heterogeneous meta-scheduling
+
+I think the biggest revelation is the event/filter scheduler itself could be a
+task of another lightweight meta-scheduler. This meta-scheduler would be
+concerned only with execution constraints, where the event/filter scheduler
+might have a constraint where it can only be scheduled on M0APP.
+
+The result might be that scheduling decisions can be made completely
+asynchronously of tasks running on M4CORE. SysTick might not even generate a
+interrupt on M4CORE, and instead context switches would originate from M0APP
+interrupts, *after* a scheduling decision has already been made, resulting in a
+~O(0) overhead consisting exclusively of the context switch required to restore
+processor state of the suspended task.
