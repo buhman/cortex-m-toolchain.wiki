@@ -10,7 +10,7 @@ Fundamentally, most kernels already do something similar, but generally in a
 more portable (and less efficient) way.
 
 I think it would be interesting to reimagine interrupt handlers as lightweight
-wrappers over "events", where events are a semantic translation of am interrupt
+wrappers over "events", where events are a semantic translation of an interrupt
 into a structure that is natively understood by a scheduler.
 
 Some interrupt vectors have multiple possible causes (e.g: timers can have
